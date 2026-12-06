@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.airthflowsmart.twa",
+        "sha256_cert_fingerprints": ["D1:8B:75:0F:F4:37:E6:61:B6:98:AA:59:8F:C7:08:FF:F1:D6:D4:21:09:63:45:69:61:32:FB:2B:19:1D:8C:FD"]
+      }
+    }]

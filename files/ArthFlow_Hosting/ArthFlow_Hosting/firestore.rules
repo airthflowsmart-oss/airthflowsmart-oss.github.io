@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    // >>> Replace with your admin email (and optionally UID) <<<
+    function isAdmin() {
+      return signedIn() && (
+        (request.auth.token.email == 'airthflowsmart@gmail.com' && request.auth.token.email_verified == true)
+        // || request.auth.uid == 'YOUR_ADMIN_UID'
+      );
+    }
+    function openPerms() {
+      return {'maxMonthlyEntries': -1, 'allowReports': true, 'allowReceiptVault': true, 'allowEncryptedBackup': true, 'allowExcelExport': true};
+    }
+    function cfg() { return get(/databases/$(database)/documents/appConfig/defaults).data; }
+    function defPerms() {
+      return exists(/databases/$(database)/documents/appConfig/defaults) ? cfg().permissions : openPerms();
+    }
+    function defPlan() {
+      return exists(/databases/$(database)/documents/appConfig/defaults) ? cfg().plan : 'free_unlimited';
+    }
+    function notBlocked() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBlocked != true; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // New users can only create a profile carrying the default (open) access.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.isBlocked == false
+        && request.resource.data.expiryDate == null
+        && request.resource.data.plan == defPlan()
+        && request.resource.data.permissions == defPerms();
+      // Users may only touch lastActive; never permissions / isBlocked / plan / expiryDate.
+      allow update: if (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActive'])) || isAdmin();
+      allow delete: if isAdmin();
+
+      match /transactions/{id} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create, update, delete: if signedIn() && request.auth.uid == uid && notBlocked();
+      }
+      match /settings/{id} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create, update, delete: if signedIn() && request.auth.uid == uid && notBlocked();
+      }
+    }
+
+    match /appConfig/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /upgradeRequests/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+  }
+}
