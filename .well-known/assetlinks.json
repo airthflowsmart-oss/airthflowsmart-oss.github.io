@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.airthflowsmart_oss.twa",
+        "sha256_cert_fingerprints": ["43:60:38:3C:7E:1E:74:EF:CB:0B:74:1A:67:ED:5E:45:66:E6:54:8C:93:0E:B8:7C:95:5E:27:41:EC:B3:20:40"]
+      }
+    }]
